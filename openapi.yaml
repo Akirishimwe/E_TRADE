@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: E-TRADE Business Sales and Inventory API
+  version: 1.0.0
+  description: REST API for shop products, inventory, sales, expenses, and reports.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development only
+tags:
+  - name: Authentication
+  - name: Categories
+  - name: Products
+  - name: Sales
+  - name: Expenses
+  - name: Inventory
+  - name: Reports
+paths:
+  /:
+    get:
+      summary: Health and service information
+      responses:
+        '200':
+          description: API is responding
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a shop owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: {type: string, maxLength: 120, example: Shop Owner}
+                email: {type: string, format: email, maxLength: 190, example: owner@example.com}
+                password: {type: string, minLength: 10, maxLength: 200, format: password}
+      responses:
+        '201':
+          description: Owner and bearer token created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TokenResponse'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, format: password}
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TokenResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      security: [{BearerAuth: []}]
+      summary: Get the current owner
+      responses:
+        '200': {description: Current owner profile}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      security: [{BearerAuth: []}]
+      summary: Revoke the current token
+      responses:
+        '200': {description: Signed out}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/categories:
+    get:
+      tags: [Categories]
+      security: [{BearerAuth: []}]
+      summary: List the authenticated seller's categories
+      parameters:
+        - {$ref: '#/components/parameters/CategorySearch'}
+      responses:
+        '200':
+          description: Categories with product counts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryListResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    post:
+      tags: [Categories]
+      security: [{BearerAuth: []}]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryInput'}
+            example: {name: Beverages, description: Drinks and refreshments}
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api/categories/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Categories]
+      security: [{BearerAuth: []}]
+      summary: Get one category
+      responses:
+        '200':
+          description: Category detail and assigned-product count
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Categories]
+      security: [{BearerAuth: []}]
+      summary: Replace a category's name and description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryInput'}
+            example: {name: Hot drinks, description: Ready-to-drink products}
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      tags: [Categories]
+      security: [{BearerAuth: []}]
+      summary: Delete an unused category
+      responses:
+        '204': {description: Category deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Category still has assigned products
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: {code: category_in_use, message: This category cannot be deleted while products are assigned to it., details: {product_count: 2}}}
+  /api/products:
+    get:
+      tags: [Products]
+      security: [{BearerAuth: []}]
+      summary: List active products
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/ProductSearch'}
+        - {$ref: '#/components/parameters/ProductCategory'}
+      responses:
+        '200': {description: Product list}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Products]
+      security: [{BearerAuth: []}]
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductInput'}
+      responses:
+        '201': {description: Product created}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api/products/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Products]
+      security: [{BearerAuth: []}]
+      summary: Get a product
+      responses:
+        '200': {description: Product detail}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Products]
+      security: [{BearerAuth: []}]
+      summary: Update supplied product fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductPatch'}
+      responses:
+        '200': {description: Product updated}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      tags: [Products]
+      security: [{BearerAuth: []}]
+      summary: Deactivate a product
+      responses:
+        '204': {description: Product deactivated}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/sales:
+    get:
+      tags: [Sales]
+      security: [{BearerAuth: []}]
+      summary: List recent sales
+      parameters: [{$ref: '#/components/parameters/Limit'}]
+      responses:
+        '200': {description: Sales list}
+    post:
+      tags: [Sales]
+      security: [{BearerAuth: []}]
+      summary: Record a sale and decrement stock atomically
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_method, items]
+              properties:
+                payment_method: {type: string, enum: [cash, mobile_money]}
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id: {type: integer, minimum: 1}
+                      quantity: {type: integer, minimum: 1}
+            example:
+              payment_method: mobile_money
+              items: [{product_id: 1, quantity: 2}]
+      responses:
+        '201': {description: Sale created and stock reduced}
+        '409': {description: Insufficient stock}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api/sales/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Sales]
+      security: [{BearerAuth: []}]
+      summary: Get sale with line items
+      responses:
+        '200': {description: Sale detail}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/expenses:
+    get:
+      tags: [Expenses]
+      security: [{BearerAuth: []}]
+      summary: List expenses
+      parameters: [{$ref: '#/components/parameters/Limit'}]
+      responses:
+        '200': {description: Expense list}
+    post:
+      tags: [Expenses]
+      security: [{BearerAuth: []}]
+      summary: Create an expense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpenseInput'}
+      responses:
+        '201': {description: Expense created}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api/expenses/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Expenses]
+      security: [{BearerAuth: []}]
+      summary: Get an expense
+      responses:
+        '200': {description: Expense detail}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Expenses]
+      security: [{BearerAuth: []}]
+      summary: Update supplied expense fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExpensePatch'}
+      responses:
+        '200': {description: Expense updated}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      tags: [Expenses]
+      security: [{BearerAuth: []}]
+      summary: Delete an expense
+      responses:
+        '204': {description: Expense deleted}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/stock-adjustments:
+    post:
+      tags: [Inventory]
+      security: [{BearerAuth: []}]
+      summary: Adjust stock and record a movement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, quantity_delta, reason]
+              properties:
+                product_id: {type: integer, minimum: 1}
+                quantity_delta: {type: integer, description: Positive to add stock, negative to remove stock; cannot result in a negative balance.}
+                reason: {type: string, maxLength: 240}
+      responses:
+        '201': {description: Stock updated}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: Adjustment would make stock negative}
+  /api/stock-movements:
+    get:
+      tags: [Inventory]
+      security: [{BearerAuth: []}]
+      summary: List stock movements
+      parameters: [{$ref: '#/components/parameters/Limit'}]
+      responses:
+        '200': {description: Stock movement list}
+  /api/reports/summary:
+    get:
+      tags: [Reports]
+      security: [{BearerAuth: []}]
+      summary: Get sales, expenses, profit, payments, and stock summary
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date}, description: First inclusive date; defaults to first day of current month}
+        - {name: to, in: query, schema: {type: string, format: date}, description: Last inclusive date; defaults to today}
+      responses:
+        '200': {description: Business summary}
+        '422': {$ref: '#/components/responses/ValidationError'}
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque token
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 200, default: 100}
+    CategorySearch:
+      name: search
+      in: query
+      description: Filter category names, case-insensitively.
+      schema: {type: string, maxLength: 120}
+    ProductSearch:
+      name: search
+      in: query
+      description: Search product name and SKU.
+      schema: {type: string, maxLength: 160}
+    ProductCategory:
+      name: category_id
+      in: query
+      description: Filter by seller-owned category ID, or use `none` for uncategorized products.
+      schema:
+        oneOf:
+          - {type: integer, minimum: 1}
+          - {type: string, enum: [none]}
+  schemas:
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120, example: Beverages}
+        description: {type: string, nullable: true, maxLength: 10000, example: Drinks and refreshments}
+    CategoryRecord:
+      type: object
+      properties:
+        id: {type: integer, format: int64, example: 3}
+        name: {type: string, example: Beverages}
+        description: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        product_count: {type: integer, example: 4}
+    CategoryResponse:
+      type: object
+      properties:
+        data: {$ref: '#/components/schemas/CategoryRecord'}
+      example:
+        data: {id: 3, name: Beverages, description: Drinks and refreshments, created_at: '2026-12-17T10:00:00', product_count: 4}
+    CategoryListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/CategoryRecord'}
+      example:
+        data: [{id: 3, name: Beverages, description: Drinks, created_at: '2026-12-17T10:00:00', product_count: 4}]
+    ProductInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 160}
+        sku: {type: string, nullable: true, maxLength: 80}
+        description: {type: string, nullable: true}
+        cost_price: {type: number, minimum: 0, example: 2.50}
+        selling_price: {type: number, minimum: 0.01, example: 4.00}
+        quantity: {type: integer, minimum: 0, default: 0}
+        low_stock_threshold: {type: integer, minimum: 0, default: 5}
+        category_id: {type: integer, format: int64, minimum: 1, nullable: true, description: Must belong to the authenticated seller.}
+      required: [name, selling_price]
+    ProductPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, maxLength: 160}
+        sku: {type: string, nullable: true, maxLength: 80}
+        description: {type: string, nullable: true}
+        cost_price: {type: number, minimum: 0}
+        selling_price: {type: number, minimum: 0.01}
+        quantity: {type: integer, minimum: 0}
+        low_stock_threshold: {type: integer, minimum: 0}
+        category_id: {type: integer, format: int64, minimum: 1, nullable: true, description: Must belong to the authenticated seller.}
+    ExpenseInput:
+      type: object
+      properties:
+        description: {type: string, maxLength: 240}
+        category: {type: string, maxLength: 100}
+        amount: {type: number, minimum: 0.01, example: 12.50}
+        spent_at: {type: string, format: date}
+      required: [description, category, amount]
+    ExpensePatch:
+      type: object
+      minProperties: 1
+      properties:
+        description: {type: string, maxLength: 240}
+        category: {type: string, maxLength: 100}
+        amount: {type: number, minimum: 0.01}
+        spent_at: {type: string, format: date}
+    TokenResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            user: {type: object}
+            token: {type: string}
+            token_type: {type: string, example: Bearer}
+            expires_at: {type: string, format: date-time}
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+            details: {type: object}
+      example:
+        error: {code: duplicate_category, message: A category with this name already exists., details: {}}
+  responses:
+    Unauthorized:
+      description: Missing, invalid, or expired bearer token
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Route or owner-scoped record not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Duplicate unique value or business-state conflict
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    ValidationError:
+      description: Invalid JSON fields or query parameters
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
