@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: REST API for shop products, inventory, sales, expenses, and reports.
 servers:
-  - url: http://127.0.0.1:8000
-    description: Local development only
+  - url: /
+    description: Current deployment origin
 tags:
   - name: Authentication
   - name: Categories
