@@ -16,8 +16,16 @@ async function bootstrap() {
   app.enableCors({ origin: allowedOrigins.length ? allowedOrigins : false, allowedHeaders: ['Content-Type', 'Authorization'], methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
   app.useGlobalFilters(new ApiExceptionFilter());
-  const swagger = new DocumentBuilder().setTitle('E-TRADE API').setDescription('Business sales and inventory API').setVersion('1.0.0').addBearerAuth().build();
-  SwaggerModule.setup('swagger', app, SwaggerModule.createDocument(app, swagger));
+  const swagger = new DocumentBuilder()
+    .setTitle('E-TRADE Business Sales and Inventory API')
+    .setDescription('RESTful API for seller authentication, categories, products, inventory, sales, expenses, and business reports.')
+    .setVersion('1.0.0')
+    .addBearerAuth()
+    .build();
+  SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, swagger), {
+    jsonDocumentUrl: 'api/docs-json',
+    yamlDocumentUrl: 'api/openapi.yaml',
+  });
   await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
 }
 void bootstrap();
