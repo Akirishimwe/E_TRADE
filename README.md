@@ -13,7 +13,7 @@ npm run build
 npm run start:dev
 ```
 
-Open `http://localhost:3000/` for the dashboard, `http://localhost:3000/swagger` for Swagger UI, and `http://localhost:3000/api/health` for the health check. The Prisma schema models the existing business tables for PostgreSQL. Run `npm run prisma:deploy` only after confirming Neon is the intended target and reviewing/backing up any data there; this applies the checked-in initial schema migration. It does not copy records from the old MySQL database.
+Open `http://localhost:3000/` for the dashboard, `http://localhost:3000/swagger` for interactive Swagger UI, `http://localhost:3000/api/docs` for the raw OpenAPI YAML, and `http://localhost:3000/api/health` for the health check. The Prisma schema models the existing business tables for PostgreSQL. Run `npm run prisma:deploy` only after confirming Neon is the intended target and reviewing/backing up any data there; this applies the checked-in initial schema migration. It does not copy records from the old MySQL database.
 
 ## Run the preserved PHP server
 
@@ -71,6 +71,6 @@ npm run build
 npm run start:dev
 ```
 
-Open `http://localhost:3000/` for the dashboard, `http://localhost:3000/swagger` for generated Swagger documentation, and `http://localhost:3000/api/health` for the health check. Keep credentials out of Git. URL-encode special characters in connection-string usernames or passwords. Review the target database before running `npm run prisma:deploy`; that command creates the schema and does not transfer existing MySQL records.
+Open `http://localhost:3000/` for the dashboard, `http://localhost:3000/swagger` for interactive Swagger UI, `http://localhost:3000/api/docs` for raw OpenAPI YAML, and `http://localhost:3000/api/health` for the health check. Keep credentials out of Git. URL-encode special characters in connection-string usernames or passwords. Review the target database before running `npm run prisma:deploy`; that command creates the schema and does not transfer existing MySQL records.
 
 `render.yaml` describes a Render web service rooted at `backend/`. Set `DATABASE_URL` to Neon’s pooled connection string and `DIRECT_URL` to its direct connection string in Render’s secret environment settings. The build generates the Prisma client and compiles NestJS. Apply the initial migration to Neon once the target database contents have been checked. The old PHP app and MySQL schema remain present; this code change does not transfer their records to Neon.
